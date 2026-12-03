@@ -89,17 +89,22 @@ func loadConfig(ctx context.Context, visit func(fn func(*pflag.Flag))) error {
 	logConfig := log.With().Str("component", "config").Logger()
 	ctxConfig := logConfig.WithContext(ctx)
 
+	envLoader := &loader.Env{}
+
 	loaders := []loader.Loader{
 		&loader.Consul{},
+		&loader.ParameterManager{},
 		&loader.Vault{},
+		&loader.SecretManager{},
 		&loader.File{},
-		&loader.Env{},
+		envLoader,
 	}
 
 	// stop to lead generic directly
 	loader.VaultSecretAdditionalPaths = []loader.AdditionalPath{}
+	loader.SecretManagerAdditionalSecrets = []string{}
 
-	if err := igconfig.LoadWithLoadersWithContext(ctxConfig, "", &config.LoadConfig, loaders[3]); err != nil {
+	if err := igconfig.LoadWithLoadersWithContext(ctxConfig, "", &config.LoadConfig, envLoader); err != nil {
 		return fmt.Errorf("unable to load prefix settings: %w", err)
 	}
 
